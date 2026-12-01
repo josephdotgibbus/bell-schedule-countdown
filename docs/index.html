@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#221c14" />
+    <title>Powhatan High bell countdown</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #221c14;
+        --card: #2c261c;
+        --text: #f6f1e6;
+        --muted: #c4b8a2;
+        --line: rgba(255, 255, 255, 0.12);
+        --amber: #e6b325;
+        --ink: #2a210f;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, sans-serif;
+        background:
+          radial-gradient(ellipse at top, rgba(230, 179, 37, 0.22), transparent 55%),
+          var(--bg);
+        color: var(--text);
+      }
+      main {
+        width: min(1040px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 28px 0 48px;
+        display: grid;
+        gap: 18px;
+      }
+      @media (min-width: 800px) {
+        main { grid-template-columns: 1.15fr 0.85fr; align-items: start; }
+        .side { grid-column: 2; grid-row: 1 / span 5; }
+      }
+      header, .card, .panel { position: relative; }
+      header { display: flex; justify-content: space-between; gap: 16px; align-items: start; flex-wrap: wrap; }
+      .kicker { margin: 0; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); font-size: 12px; }
+      h1 { margin: 4px 0 0; font-family: Georgia, serif; font-style: italic; font-weight: 600; font-size: clamp(2rem, 6vw, 3.2rem); }
+      .clock { margin: 0; font-family: ui-monospace, monospace; color: var(--muted); white-space: nowrap; }
+      .card, .panel {
+        background: rgba(44, 38, 28, 0.92);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 22px 18px;
+      }
+      .card { text-align: center; }
+      .context, .when, .note { color: var(--muted); }
+      .phrase { font-size: 1.35rem; margin: 8px 0; }
+      .kicker-big { font-family: Georgia, serif; font-style: italic; font-size: 2rem; margin: 0; }
+      .digits {
+        margin: 8px 0;
+        font-family: ui-monospace, monospace;
+        font-size: clamp(2.6rem, 12vw, 5.6rem);
+        line-height: 1;
+        letter-spacing: -0.04em;
+      }
+      .digits span { color: var(--amber); }
+      .bar { height: 6px; width: min(280px, 100%); margin: 14px auto 0; background: #3a3328; border-radius: 99px; overflow: hidden; }
+      .bar i { display: block; height: 100%; background: var(--amber); }
+      .preview-flag { display: inline-block; margin: 0 0 10px; background: var(--amber); color: var(--ink); border-radius: 10px; padding: 6px 10px; font-weight: 650; }
+      .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      button, select, input {
+        font: inherit;
+        color: var(--text);
+        background: transparent;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px 10px;
+      }
+      button { cursor: pointer; }
+      button.on, button.primary { background: var(--amber); color: var(--ink); border-color: transparent; font-weight: 700; }
+      .row { display: grid; gap: 8px; }
+      @media (min-width: 640px) { .row { grid-template-columns: 1fr 1fr auto; align-items: end; } }
+      label { display: grid; gap: 4px; font-size: 0.9rem; color: var(--muted); text-align: left; }
+      ol { list-style: none; margin: 0; padding: 0; }
+      li { display: grid; grid-template-columns: 5rem 1fr auto; gap: 10px; align-items: baseline; border-left: 2px solid var(--line); padding: 7px 0 7px 12px; }
+      li.now { border-color: var(--amber); color: var(--amber); }
+      li.past { opacity: 0.45; }
+      li.pass { font-size: 0.85rem; color: var(--muted); }
+      .badge { background: var(--amber); color: var(--ink); border-radius: 99px; padding: 2px 8px; font-size: 12px; font-weight: 700; }
+      time, .end { font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); }
+      details { border-top: 1px solid var(--line); padding-top: 12px; }
+      summary { cursor: pointer; font-weight: 650; }
+      fieldset { border: 0; border-top: 1px solid var(--line); margin: 12px 0 0; padding: 12px 0 0; }
+      legend { font-family: Georgia, serif; font-style: italic; font-size: 1.2rem; padding: 0; }
+      .fields { display: grid; gap: 8px; }
+      @media (min-width: 720px) { .fields { grid-template-columns: 1.3fr 1fr 1fr; } }
+      a { color: var(--amber); }
+      .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div>
+          <p class="kicker">Bell countdown</p>
+          <h1>Powhatan High</h1>
+        </div>
+        <p class="clock" id="live"></p>
+      </header>
+      <section class="card" aria-live="polite">
+        <p class="preview-flag" id="flag" hidden></p>
+        <p class="context" id="context"></p>
+        <p class="kicker-big" id="kicker" hidden></p>
+        <p class="digits" id="digits" aria-hidden="true"></p>
+        <p class="phrase" id="phrase"></p>
+        <p class="when" id="when"></p>
+        <div class="bar" id="bar" hidden><i id="fill"></i></div>
+      </section>
+      <section class="panel" id="today-box">
+        <p class="note">Changes today. Tomorrow uses your weekday settings.</p>
+        <div class="chips" id="chips"></div>
+      </section>
+      <section class="panel">
+        <div class="row">
+          <label>Preview day
+            <select id="preview-day"></select>
+          </label>
+          <label>Time
+            <input id="preview-time" type="time" value="10:30" />
+          </label>
+          <button id="preview-toggle" type="button">Preview</button>
+        </div>
+      </section>
+      <section class="panel side">
+        <h2>Today’s bells</h2>
+        <ol id="bells"></ol>
+        <p class="note">Times follow the <a href="https://www.powhatan.k12.va.us/o/powhatanhigh/page/bell-schedule">Powhatan High bell schedule</a>. Dismissal is 2:30. First lunch on odd days, second lunch on even days.</p>
+        <details>
+          <summary>Weekday settings</summary>
+          <p class="note">Odd days use first lunch. Even days use second lunch. Changing the day type sets that lunch. Monday stays on first lunch because it falls during 5th.</p>
+          <div id="settings"></div>
+          <button id="reset" type="button">Reset to Powhatan defaults</button>
+        </details>
+      </section>
+    </main>
+    <script>
+      const TZ = "America/New_York"
+      const KEY = "phs-bell-pages-v1"
+      const DAYS = ["mon", "tue", "wed", "thu", "fri"]
+      const NAMES = { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" }
+      const ORDER = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"]
+      const LUNCH = { A: "First lunch", B: "Second lunch", C: "Third lunch" }
+      const block = (start, end, even, odd, all, kind) => ({ start, end, even, odd, all, kind })
+      const PRESETS = {
+        "all-block": {
+          name: "All Block",
+          blocks: [
+            block(460, 510, "1st", "1st", "1st", "class"),
+            block(515, 565, "2nd", "2nd", "2nd", "class"),
+            block(570, 620, "3rd", "3rd", "3rd", "class"),
+            block(625, 675, "4th", "4th", "4th", "class"),
+            block(680, 760, "5th", "5th", "5th", "class"),
+            block(765, 815, "6th", "6th", "6th", "class"),
+            block(820, 870, "7th", "7th", "7th", "class"),
+          ],
+          lunches: { A: [675, 700], B: [705, 730], C: [735, 760] },
+        },
+        "even-odd": {
+          name: "Even/Odd",
+          blocks: [
+            block(460, 510, "1st", "1st", "1st", "class"),
+            block(515, 620, "2nd", "3rd", "2nd/3rd", "class"),
+            block(625, 760, "4th", "5th", "4th/5th", "class"),
+            block(765, 870, "6th", "7th", "6th/7th", "class"),
+          ],
+          lunches: { A: [620, 650], B: [675, 705], C: [730, 760] },
+        },
+        "even-odd-spear": {
+          name: "Even/Odd + SPEAR",
+          blocks: [
+            block(460, 510, "1st", "1st", "1st", "class"),
+            block(515, 610, "2nd", "3rd", "2nd/3rd", "class"),
+            block(610, 645, "SPEAR", "SPEAR", "SPEAR", "spear"),
+            block(650, 770, "4th", "5th", "4th/5th", "class"),
+            block(775, 870, "6th", "7th", "6th/7th", "class"),
+          ],
+          lunches: { A: [645, 670], B: [695, 720], C: [745, 770] },
+        },
+      }
+      const defaults = () => ({
+        days: {
+          mon: { preset: "all-block", parity: "all", lunch: "A" },
+          tue: { preset: "even-odd", parity: "even", lunch: "B" },
+          wed: { preset: "even-odd", parity: "odd", lunch: "A" },
+          thu: { preset: "even-odd-spear", parity: "even", lunch: "B" },
+          fri: { preset: "even-odd-spear", parity: "odd", lunch: "A" },
+        },
+        override: null,
+      })
+      let settings = load()
+      let previewOn = false
+      let chipKey = ""
+
+      function load() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(KEY) || "null")
+          if (!saved || !saved.days) return defaults()
+          const next = defaults()
+          for (const day of DAYS) {
+            const item = saved.days[day]
+            if (!item) continue
+            if (item.preset === "off" || PRESETS[item.preset]) next.days[day].preset = item.preset
+            if (["all", "even", "odd"].includes(item.parity)) next.days[day].parity = item.parity
+            if (item.lunch === "none" || LUNCH[item.lunch]) next.days[day].lunch = item.lunch
+          }
+          if (saved.override && /^\d{4}-\d{2}-\d{2}$/.test(saved.override.date) && PRESETS[saved.override.preset]) {
+            next.override = saved.override
+          }
+          return next
+        } catch {
+          return defaults()
+        }
+      }
+      function save() { localStorage.setItem(KEY, JSON.stringify(settings)) }
+      function parts(date) {
+        const bag = {}
+        for (const part of new Intl.DateTimeFormat("en-US", {
+          timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit",
+          hour: "2-digit", minute: "2-digit", second: "2-digit", weekday: "short", hourCycle: "h23",
+        }).formatToParts(date)) if (part.type !== "literal") bag[part.type] = part.value
+        let hour = Number(bag.hour)
+        if (hour === 24) hour = 0
+        const weekday = { Sun: "sun", Mon: "mon", Tue: "tue", Wed: "wed", Thu: "thu", Fri: "fri", Sat: "sat" }[bag.weekday]
+        const dateKey = `${bag.year}-${bag.month}-${bag.day}`
+        return { year: +bag.year, month: +bag.month, day: +bag.day, hour, minute: +bag.minute, second: +bag.second, weekday, dateKey, seconds: hour * 3600 + bag.minute * 60 + +bag.second }
+      }
+      function zoned(year, month, day, hour, minute) {
+        const guess = Date.UTC(year, month - 1, day, hour, minute, 0)
+        const offset = (d) => {
+          const p = parts(d)
+          return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - d.getTime()
+        }
+        const first = offset(new Date(guess))
+        let date = new Date(guess - first)
+        const second = offset(date)
+        if (second !== first) date = new Date(guess - second)
+        return date
+      }
+      function addDays(key, count) {
+        const [y, m, d] = key.split("-").map(Number)
+        const next = new Date(Date.UTC(y, m - 1, d + count))
+        return next.toISOString().slice(0, 10)
+      }
+      function weekdayOf(key) {
+        const [y, m, d] = key.split("-").map(Number)
+        return ORDER[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]
+      }
+      function targetName(seg) {
+        if (seg.kind === "spear") return "SPEAR"
+        if (seg.kind === "lunch") return seg.label.toLowerCase()
+        return `${seg.label} block`
+      }
+      function timeline(presetId, parity, lunchId) {
+        const preset = PRESETS[presetId]
+        let items = preset.blocks.map((item, index) => ({
+          id: `${presetId}-${index}`,
+          label: item[parity],
+          kind: item.kind,
+          start: item.start,
+          end: item.end,
+        }))
+        if (lunchId !== "none") {
+          const [start, end] = preset.lunches[lunchId]
+          const lunch = { id: `lunch-${lunchId}`, label: LUNCH[lunchId], kind: "lunch", start, end }
+          const next = []
+          let placed = false
+          for (const seg of items) {
+            const overlaps = seg.start < end && seg.end > start
+            if (!overlaps) {
+              if (!placed && end <= seg.start) { next.push(lunch); placed = true }
+              next.push(seg)
+              continue
+            }
+            if (seg.start < start) next.push({ ...seg, id: seg.id + "-before", end: start })
+            if (!placed) { next.push(lunch); placed = true }
+            if (seg.end > end) next.push({ ...seg, id: seg.id + "-after", start: end })
+          }
+          if (!placed) next.push(lunch)
+          items = next
+        }
+        const out = []
+        for (const seg of items.sort((a, b) => a.start - b.start)) {
+          const prev = out[out.length - 1]
+          if (prev && prev.end < seg.start) out.push({ id: `pass-${prev.end}`, label: "Passing", kind: "passing", start: prev.end, end: seg.start })
+          out.push(seg)
+        }
+        return out
+      }
+      function opening(dateKey) {
+        for (let step = 1; step <= 14; step += 1) {
+          const key = addDays(dateKey, step)
+          const weekday = weekdayOf(key)
+          if (!DAYS.includes(weekday)) continue
+          const day = settings.days[weekday]
+          if (day.preset === "off") continue
+          const first = timeline(day.preset, day.parity, day.lunch).find((seg) => seg.kind !== "passing")
+          return { key, label: NAMES[weekday], at: first.start, name: targetName(first) }
+        }
+        return null
+      }
+      function describe(date) {
+        const now = parts(date)
+        const school = DAYS.includes(now.weekday) ? settings.days[now.weekday] : null
+        const override = settings.override && settings.override.date === now.dateKey ? settings.override : null
+        const preset = school ? (override ? override.preset : school.preset === "off" ? null : school.preset) : null
+        const bells = preset ? timeline(preset, school.parity, school.lunch) : []
+        const view = { now, preset, parity: school && school.parity, lunch: school && school.lunch, bells, override: Boolean(override && preset) }
+        if (!bells.length) {
+          const next = opening(now.dateKey)
+          view.phase = next ? after(now, next, now.weekday === "sat" || now.weekday === "sun") : { type: "none", kicker: "No school days are on the schedule", phrase: "Add a school day in settings" }
+          return view
+        }
+        for (const seg of bells) {
+          if (now.seconds >= seg.start * 60 && now.seconds < seg.end * 60) {
+            const left = seg.end * 60 - now.seconds
+            if (seg.kind === "passing") {
+              const next = bells.find((item) => item.kind !== "passing" && item.start >= seg.end)
+              view.phase = { type: "during", seg, left, at: seg.end, phrase: `until ${targetName(next)}`, passing: true }
+            } else view.phase = { type: "during", seg, left, at: seg.end, phrase: `left in ${targetName(seg)}` }
+            return view
+          }
+        }
+        const first = bells[0]
+        if (now.seconds < first.start * 60) {
+          view.phase = { type: "before", left: first.start * 60 - now.seconds, at: first.start, phrase: `until ${targetName(first)}` }
+          return view
+        }
+        const next = opening(now.dateKey)
+        view.phase = next ? after(now, next, false) : { type: "none", kicker: "School's out", phrase: "No later school day is on the schedule" }
+        return view
+      }
+      function after(now, next, weekend) {
+        const left = dayNumber(next.key) * 86400 + next.at * 60 - (dayNumber(now.dateKey) * 86400 + now.seconds)
+        return { type: "after", left, at: next.at, kicker: weekend ? "No school today" : "School's out", phrase: `until ${next.label}, ${next.name}`, next: next.label }
+      }
+      function dayNumber(key) {
+        const [y, m, d] = key.split("-").map(Number)
+        return Math.floor(Date.UTC(y, m - 1, d) / 86400000)
+      }
+      function clock(min) {
+        const h = Math.floor(min / 60)
+        return `${h % 12 || 12}:${String(min % 60).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`
+      }
+      function remain(total) {
+        const s = Math.max(0, Math.floor(total))
+        const h = Math.floor((s % 86400) / 3600)
+        const m = Math.floor((s % 3600) / 60)
+        const text = [h, m, s % 60].map((n) => String(n).padStart(2, "0")).join(":")
+        const days = Math.floor(s / 86400)
+        return days ? `${days}d ${text}` : text
+      }
+      function paint() {
+        const live = parts(new Date())
+        document.getElementById("live").textContent = `${live.hour % 12 || 12}:${String(live.minute).padStart(2, "0")}:${String(live.second).padStart(2, "0")} ${live.hour >= 12 ? "PM" : "AM"} ET`
+        let when = new Date()
+        const flag = document.getElementById("flag")
+        if (previewOn && /^([01]\d|2[0-3]):[0-5]\d$/.test(document.getElementById("preview-time").value)) {
+          const [hour, minute] = document.getElementById("preview-time").value.split(":").map(Number)
+          const delta = ORDER.indexOf(document.getElementById("preview-day").value) - ORDER.indexOf(live.weekday)
+          const key = addDays(live.dateKey, delta)
+          const [y, m, d] = key.split("-").map(Number)
+          when = zoned(y, m, d, hour, minute)
+          flag.hidden = false
+          flag.textContent = `Previewing ${new Intl.DateTimeFormat("en-US", { timeZone: TZ, weekday: "long", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(when)}`
+        } else flag.hidden = true
+        const view = describe(when)
+        const phase = view.phase
+        const lunch = view.lunch === "none" ? "Class bells only" : view.lunch ? LUNCH[view.lunch] : ""
+        const parity = view.parity === "even" ? "Even day" : view.parity === "odd" ? "Odd day" : ""
+        document.getElementById("context").textContent = [NAMES[view.now.weekday], view.preset && PRESETS[view.preset].name, parity, lunch].filter(Boolean).join(" · ")
+        const kicker = document.getElementById("kicker")
+        kicker.hidden = phase.type !== "after" && phase.type !== "none"
+        kicker.textContent = phase.kicker || ""
+        document.getElementById("digits").textContent = phase.left == null ? "" : remain(phase.left)
+        document.getElementById("phrase").textContent = phase.phrase
+        document.getElementById("when").textContent = phase.type === "after" ? `${phase.next} at ${clock(phase.at)}` : phase.at != null ? `${phase.passing || phase.type === "before" ? "Starts" : "Ends"} ${clock(phase.at)}` : ""
+        const bar = document.getElementById("bar")
+        if (phase.type === "during") {
+          bar.hidden = false
+          const span = (phase.seg.end - phase.seg.start) * 60
+          document.getElementById("fill").style.width = `${Math.min(100, ((view.now.seconds - phase.seg.start * 60) / span) * 100)}%`
+        } else bar.hidden = true
+        const list = document.getElementById("bells")
+        list.innerHTML = ""
+        for (const seg of view.bells) {
+          const li = document.createElement("li")
+          const nowSeg = phase.type === "during" && phase.seg.id === seg.id
+          if (nowSeg) li.className = "now"
+          else if (seg.end * 60 <= view.now.seconds) li.className = "past"
+          if (seg.kind === "passing") li.classList.add("pass")
+          const start = document.createElement("time")
+          start.textContent = clock(seg.start)
+          const name = document.createElement("span")
+          name.textContent = seg.kind === "class" ? `${seg.label} block` : seg.label
+          const end = document.createElement("span")
+          end.className = nowSeg ? "badge" : "end"
+          end.textContent = nowSeg ? "Now" : clock(seg.end)
+          li.append(start, name, end)
+          list.append(li)
+        }
+        const chips = document.getElementById("chips")
+        const school = DAYS.includes(live.weekday)
+        document.getElementById("today-box").hidden = previewOn || !school
+        if (school && !previewOn) {
+          const active = (settings.override && settings.override.date === live.dateKey && settings.override.preset) || settings.days[live.weekday].preset
+          const key = `${live.dateKey}|${active}`
+          if (key === chipKey) return
+          chipKey = key
+          chips.innerHTML = ""
+          for (const id of Object.keys(PRESETS)) {
+            const button = document.createElement("button")
+            button.type = "button"
+            button.textContent = id === "even-odd-spear" ? "SPEAR" : PRESETS[id].name
+            if (id === active) button.className = "on"
+            button.onclick = () => {
+              const usual = settings.days[live.weekday].preset
+              settings.override = id === usual || id === active ? null : { date: live.dateKey, preset: id }
+              save(); paint()
+            }
+            chips.append(button)
+          }
+        }
+      }
+      function settingsForm() {
+        const root = document.getElementById("settings")
+        root.innerHTML = ""
+        const daySelect = document.getElementById("preview-day")
+        if (!daySelect.options.length) for (const day of DAYS) daySelect.add(new Option(NAMES[day], day))
+        for (const day of DAYS) {
+          const set = settings.days[day]
+          const field = document.createElement("fieldset")
+          const legend = document.createElement("legend")
+          legend.textContent = NAMES[day]
+          const grid = document.createElement("div")
+          grid.className = "fields"
+          grid.append(
+            choice("Preset", [["all-block", "All Block"], ["even-odd", "Even/Odd"], ["even-odd-spear", "Even/Odd + SPEAR"], ["off", "No school"]], set.preset, (value) => { set.preset = value; save(); paint() }),
+            choice("Day", [["odd", "Odd day"], ["even", "Even day"], ["all", "All blocks"]], set.parity, (value) => { set.parity = value; set.lunch = value === "even" ? "B" : "A"; save(); settingsForm(); paint() }),
+            choice("Lunch", [["A", "First lunch"], ["B", "Second lunch"], ["C", "Third lunch"], ["none", "Class bells only"]], set.lunch, (value) => { set.lunch = value; save(); paint() }),
+          )
+          field.append(legend, grid)
+          root.append(field)
+        }
+      }
+      function choice(label, options, value, onChange) {
+        const wrap = document.createElement("label")
+        wrap.append(document.createTextNode(label))
+        const select = document.createElement("select")
+        for (const [id, name] of options) select.add(new Option(name, id))
+        select.value = value
+        select.onchange = () => onChange(select.value)
+        wrap.append(select)
+        return wrap
+      }
+      document.getElementById("preview-toggle").onclick = () => {
+        previewOn = !previewOn
+        document.getElementById("preview-toggle").textContent = previewOn ? "Back to now" : "Preview"
+        document.getElementById("preview-toggle").className = previewOn ? "primary" : ""
+        paint()
+      }
+      document.getElementById("preview-day").onchange = paint
+      document.getElementById("preview-time").onchange = paint
+      document.getElementById("reset").onclick = () => { settings = defaults(); save(); settingsForm(); paint() }
+      settingsForm()
+      paint()
+      setInterval(paint, 1000)
+    </script>
+  </body>
+</html>
